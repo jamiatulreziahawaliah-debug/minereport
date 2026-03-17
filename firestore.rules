@@ -1,0 +1,123 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Fields: uid, email, displayName, role, createdAt
+    //
+    // Collection: units
+    // Fields: code, type, model, status, currentHM, lastServiceHM, nextServiceHM
+    //
+    // Collection: p2h
+    // Fields: unitId, operatorId, date, hmStart, status, items, notes
+    //
+    // Collection: production
+    // Fields: unitId, operatorId, material, ritase, location, gps, timestamp
+    //
+    // Collection: maintenance
+    // Fields: unitId, mechanicId, type, description, partsUsed, status, startDate, endDate
+    //
+    // Collection: inventory
+    // Fields: name, partNumber, stock, minStock, unit, category
+    //
+    // Collection: fuel
+    // Fields: unitId, amount, hm, timestamp, recordedBy
+    //
+    // Collection: tyres
+    // Fields: serialNumber, unitId, position, brand, condition, installedAtHM, status
+    //
+    // Collection: reports
+    // Fields: senderId, senderName, title, content, category, status, timestamp
+    // ===============================================================
+
+    // Helper Functions
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isSuperAdmin() {
+      return hasRole('super_admin') || (request.auth.token.email == "jamiatulreziahawaliah@gmail.com" && request.auth.token.email_verified == true);
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() || hasRole('admin');
+    }
+
+    function isStaff() {
+      return isAdmin() || hasRole('operator') || hasRole('mechanic') || hasRole('logistic') || hasRole('boss');
+    }
+
+    // Validation Helpers
+    function isValidString(val, min, max) {
+      return val is string && val.size() >= min && val.size() <= max;
+    }
+
+    // Rules
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && request.auth.uid == userId && request.resource.data.role == 'operator'; // Default role
+      allow update: if isAdmin() || (isOwner(userId) && request.resource.data.role == resource.data.role);
+      allow delete: if isAdmin();
+    }
+
+    match /units/{unitId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || hasRole('mechanic') || hasRole('operator');
+    }
+
+    match /p2h/{p2hId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (hasRole('operator') || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    match /production/{prodId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (hasRole('operator') || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    match /maintenance/{maintId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isAuthenticated() && (hasRole('mechanic') || isAdmin());
+      allow delete: if isAdmin();
+    }
+
+    match /inventory/{itemId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || hasRole('logistic');
+    }
+
+    match /fuel/{fuelId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && (hasRole('logistic') || hasRole('operator') || isAdmin());
+      allow update, delete: if isAdmin();
+    }
+
+    match /tyres/{tyreId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || hasRole('mechanic');
+    }
+    
+    match /reports/{reportId} {
+      allow read: if isAdmin() || hasRole('boss') || (isAuthenticated() && resource.data.senderId == request.auth.uid);
+      allow create: if isAuthenticated();
+      allow update: if isAdmin() || hasRole('boss');
+      allow delete: if isAdmin();
+    }
+  }
+}

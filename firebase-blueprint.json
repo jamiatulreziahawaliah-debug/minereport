@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile and role information",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["super_admin", "admin", "operator", "mechanic", "logistic", "boss"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Unit": {
+      "title": "Unit",
+      "description": "Heavy equipment or vehicle unit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "type": { "type": "string" },
+        "model": { "type": "string" },
+        "status": { "type": "string", "enum": ["ready", "breakdown", "service", "standby"] },
+        "currentHM": { "type": "number" },
+        "lastServiceHM": { "type": "number" },
+        "nextServiceHM": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "type", "status"]
+    },
+    "P2H": {
+      "title": "P2H",
+      "description": "Pre-start inspection record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unitId": { "type": "string" },
+        "operatorId": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "hmStart": { "type": "number" },
+        "status": { "type": "string", "enum": ["safe", "warning", "unsafe"] },
+        "items": { "type": "object" },
+        "notes": { "type": "string" },
+        "gps": { "type": "object" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["unitId", "operatorId", "date", "hmStart", "status"]
+    },
+    "Production": {
+      "title": "Production",
+      "description": "Daily production/ritase record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unitId": { "type": "string" },
+        "operatorId": { "type": "string" },
+        "material": { "type": "string" },
+        "ritase": { "type": "number" },
+        "location": { "type": "string" },
+        "gps": { "type": "object" },
+        "imageUrl": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "operatorId", "ritase", "timestamp"]
+    },
+    "Maintenance": {
+      "title": "Maintenance",
+      "description": "Maintenance or repair record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unitId": { "type": "string" },
+        "mechanicId": { "type": "string" },
+        "type": { "type": "string", "enum": ["preventive", "breakdown", "backlog"] },
+        "description": { "type": "string" },
+        "partsUsed": { "type": "array" },
+        "status": { "type": "string", "enum": ["open", "in_progress", "completed"] },
+        "gps": { "type": "object" },
+        "imageUrl": { "type": "string" },
+        "startDate": { "type": "string", "format": "date-time" },
+        "endDate": { "type": "string", "format": "date-time" }
+      },
+      "required": ["unitId", "type", "status", "startDate"]
+    },
+    "Inventory": {
+      "title": "Inventory",
+      "description": "Spare parts and warehouse items",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "partNumber": { "type": "string" },
+        "stock": { "type": "number" },
+        "minStock": { "type": "number" },
+        "unit": { "type": "string" },
+        "category": { "type": "string" }
+      },
+      "required": ["name", "stock", "minStock"]
+    },
+    "Fuel": {
+      "title": "Fuel",
+      "description": "Fuel transaction record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "unitId": { "type": "string" },
+        "amount": { "type": "number" },
+        "hm": { "type": "number" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "recordedBy": { "type": "string" }
+      },
+      "required": ["unitId", "amount", "hm", "timestamp"]
+    },
+    "Tyre": {
+      "title": "Tyre",
+      "description": "Tyre management record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "serialNumber": { "type": "string" },
+        "unitId": { "type": "string" },
+        "position": { "type": "string" },
+        "brand": { "type": "string" },
+        "condition": { "type": "number" },
+        "installedAtHM": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "scrap", "retread"] }
+      },
+      "required": ["serialNumber", "status"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Employee report to management",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string", "enum": ["incident", "safety", "operational", "other"] },
+        "status": { "type": "string", "enum": ["unread", "read", "resolved"] },
+        "gps": { "type": "object" },
+        "imageUrl": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" }
+      },
+      "required": ["senderId", "title", "content", "category", "status", "timestamp"]
+    }
+  },
+  "firestore": {
+    "/users/{uid}": { "schema": "User", "description": "User profiles" },
+    "/units/{unitId}": { "schema": "Unit", "description": "Unit master data" },
+    "/p2h/{p2hId}": { "schema": "P2H", "description": "P2H inspection logs" },
+    "/production/{prodId}": { "schema": "Production", "description": "Production logs" },
+    "/maintenance/{maintId}": { "schema": "Maintenance", "description": "Maintenance logs" },
+    "/inventory/{itemId}": { "schema": "Inventory", "description": "Inventory items" },
+    "/fuel/{fuelId}": { "schema": "Fuel", "description": "Fuel logs" },
+    "/tyres/{tyreId}": { "schema": "Tyre", "description": "Tyre management" },
+    "/reports/{reportId}": { "schema": "Report", "description": "Employee reports" }
+  }
+}

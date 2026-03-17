@@ -1,0 +1,8 @@
+{
+  "name": "GaPeRo - Sistem Terpadu Operasional Tambang",
+  "description": "Sistem kendali operasional tambang terpadu yang mencakup P2H digital, produksi, pemeliharaan unit, inventaris gudang, manajemen BBM, dan tyre management.",
+  "requestFramePermissions": [
+    "geolocation",
+    "camera"
+  ]
+}
